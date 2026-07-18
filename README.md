@@ -93,6 +93,4 @@ The window itself uses `WindowStyle="None"` with `AllowsTransparency="True"` to 
 - Corner rounding via `DWMWA_WINDOW_CORNER_PREFERENCE` only works on Windows 11; on Windows 10 the window corners will appear square.
 - Fullscreen detection is a heuristic based on window size matching the screen resolution — it may not catch every edge case (e.g. borderless windowed mode in some games).
 
-## License
-
-Add your preferred license here (e.g. MIT) if you plan to make this repository public.
+![Widget Übersicht](screenshots/widget-overview.png)
