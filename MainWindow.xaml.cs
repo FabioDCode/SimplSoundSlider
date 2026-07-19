@@ -17,6 +17,10 @@ namespace SimplSoundSlider
         private readonly ObservableCollection<AudioSessionViewModel> _sessions = new();
         private readonly DispatcherTimer _refreshTimer;
         private DispatcherTimer? _fullscreenCheckTimer;
+        private const double HeaderHeight = 74;
+        private const double ItemHeight = 92;
+        private const double MinWindowHeight = 120;
+        private const double MaxWindowHeight = 600;
         public MainWindow()
         {
             InitializeComponent();
@@ -61,6 +65,7 @@ namespace SimplSoundSlider
                 if (!stillActive)
                     _sessions.RemoveAt(i);
             }
+            UpdateWindowHeight();
         }
 
         // Erlaubt Verschieben des rahmenlosen Fensters per Drag
@@ -104,6 +109,19 @@ namespace SimplSoundSlider
         private void MinimizeButton_Click(object sender, RoutedEventArgs e)
         {
             WindowState = WindowState.Minimized;
+        }
+
+        private void UpdateWindowHeight()
+        {
+            double desired = HeaderHeight + (_sessions.Count * ItemHeight);
+            double clamped = Math.Max(MinWindowHeight, Math.Min(MaxWindowHeight, desired));
+
+            // Verhindern, dass das Fenster beim Wachsen unten über den Bildschirm hinausragt
+            var workArea = SystemParameters.WorkArea;
+            if (Top + clamped > workArea.Bottom)
+                Top = workArea.Bottom - clamped;
+
+            Height = clamped;
         }
     }
 }
