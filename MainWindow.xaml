@@ -1,0 +1,270 @@
+<Window x:Class="SimplSoundSlider.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SimplSoundSlider"
+        Width="300"
+        MinHeight="120"
+        MaxHeight="600"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="True"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+
+        <!-- ===================== Apple-artiger Kreis-Slider ===================== -->
+
+        <Style x:Key="SliderThumbStyle" TargetType="Thumb">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Ellipse Width="16" Height="16" Fill="White">
+                            <Ellipse.Effect>
+                                <DropShadowEffect Color="Black" BlurRadius="6" ShadowDepth="1" Opacity="0.35"/>
+                            </Ellipse.Effect>
+                        </Ellipse>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SliderFilledTrackStyle" TargetType="RepeatButton">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="#DDFFFFFF" CornerRadius="2" Height="4"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SliderEmptyTrackStyle" TargetType="RepeatButton">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" Height="4"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CircleSliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center">
+                            <Border x:Name="TrackBackground" Height="4" CornerRadius="2" Background="#26FFFFFF"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderFilledTrackStyle}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderEmptyTrackStyle}"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb x:Name="SliderThumbElement"
+                                        Style="{StaticResource SliderThumbStyle}"
+                                        RenderTransformOrigin="0.5,0.5">
+                                        <Thumb.RenderTransform>
+                                            <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                        </Thumb.RenderTransform>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TrackBackground" Property="Background" Value="#40FFFFFF"/>
+                                <Setter TargetName="SliderThumbElement" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.3" ScaleY="1.3"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===================== Dezente, moderne Scrollbar ===================== -->
+
+        <Style x:Key="ModernScrollBarThumb" TargetType="Thumb">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="ThumbBorder"
+                                Background="#33FFFFFF"
+                                CornerRadius="3"
+                                Width="5"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#55FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModernScrollBarPageButton" TargetType="RepeatButton">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar" x:Key="ModernScrollBarStyle">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True" Width="5" HorizontalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource ModernScrollBarPageButton}" Command="ScrollBar.PageUpCommand"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource ModernScrollBarPageButton}" Command="ScrollBar.PageDownCommand"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ModernScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Border CornerRadius="16"
+            Background="#331E1E1E"
+            BorderBrush="#33FFFFFF"
+            BorderThickness="1"
+            Padding="12">
+        <DockPanel LastChildFill="True">
+
+            <!-- Titelzeile -->
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10"
+                  MouseLeftButtonDown="Window_MouseLeftButtonDown">
+                <TextBlock Text="SimplSoundSlider"
+                           Foreground="White"
+                           FontSize="15"
+                           FontWeight="SemiBold" />
+                <Button x:Name="CloseButton"
+                        Content="✕"
+                        Width="24" Height="24"
+                        HorizontalAlignment="Right"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="White"
+                        Click="CloseButton_Click" />
+                <Button x:Name="MinimizeButton"
+                        Content="&#x2212;"
+                        Width="24" Height="24"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,30,0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="White"
+                        Click="MinimizeButton_Click" />
+            </Grid>
+            <CheckBox x:Name="AutoHideCheckBox"
+                    DockPanel.Dock="Top"
+                    Content="Bei Vollbild ausblenden"
+                    Foreground="White"
+                    FontSize="11"
+                    Margin="0,0,0,10"
+                    Checked="AutoHideCheckBox_Checked"
+                    Unchecked="AutoHideCheckBox_Unchecked"/>
+
+            <!-- Liste der Audio-Sessions -->
+            <ScrollViewer x:Name="SessionsScrollViewer" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource ModernScrollBarStyle}"/>
+                </ScrollViewer.Resources>
+                <ItemsControl x:Name="SessionsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#22FFFFFF"
+                                    CornerRadius="10"
+                                    Padding="10"
+                                    Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Image Grid.Column="0"
+                                            Source="{Binding IconSource}"
+                                            Width="20" Height="20"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                Text="{Binding DisplayName}"
+                                                Foreground="White"
+                                                FontSize="13"
+                                                FontWeight="Medium"
+                                                VerticalAlignment="Center"/>
+
+                                        <ToggleButton Grid.Column="2"
+                                                Width="26" Height="26"
+                                                IsChecked="{Binding IsMuted, Mode=TwoWay}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border Background="Transparent">
+                                                    <TextBlock x:Name="Icon"
+                                                            FontFamily="Segoe MDL2 Assets"
+                                                            FontSize="16"
+                                                            Foreground="White" 
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            Text="&#xE995;"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Icon" Property="Text" Value="&#xE74F;"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    </Grid>
+                                    <Slider Minimum="0" Maximum="1"
+                                        Value="{Binding Volume, Mode=TwoWay}"
+                                        SmallChange="0.01"
+                                        LargeChange="0.05"
+                                        Style="{StaticResource CircleSliderStyle}"
+                                        IsMoveToPointEnabled="True"
+                                        Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

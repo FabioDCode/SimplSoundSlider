@@ -1,0 +1,17 @@
+# Build-Ausgaben
+bin/
+obj/
+publish/
+
+# VS Code
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+
+# User-spezifische Dateien
+*.user
+*.suo
+
+# Rider/Visual Studiohttps://github.com/FabioDCode/SimplSoundSlider/blob/main/.gitignore
+.idea/
