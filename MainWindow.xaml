@@ -23,11 +23,20 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Ellipse Width="16" Height="16" Fill="White">
+                        <Ellipse x:Name="ThumbEllipse"
+                                Width="16" Height="16"
+                                Fill="White"
+                                Stroke="Transparent"
+                                StrokeThickness="2">
                             <Ellipse.Effect>
                                 <DropShadowEffect Color="Black" BlurRadius="6" ShadowDepth="1" Opacity="0.35"/>
                             </Ellipse.Effect>
                         </Ellipse>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbEllipse" Property="Stroke" Value="#005eff"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -82,6 +91,7 @@
                                 </Track.Thumb>
                             </Track>
                         </Grid>
+                        <!-- Trigger for Mouse Over -->
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="TrackBackground" Property="Background" Value="#40FFFFFF"/>
