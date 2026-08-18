@@ -26,13 +26,11 @@ namespace SimplSoundSlider
             InitializeComponent();
             SessionsList.ItemsSource = _sessions;
 
-            // Widget standardmäßig unten rechts auf dem Bildschirm platzieren
             Left = SystemParameters.WorkArea.Width - Width - 20;
             Top = SystemParameters.WorkArea.Height - Height - 20;
 
-            // Sessions regelmäßig neu einlesen, da Prozesse jederzeit
-            // Sound starten/beenden können (kein Event-basiertes Update hier,
-            // bewusst simpel gehalten für den Einstieg)
+            ClampToScreen();
+
             _refreshTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromSeconds(2)
@@ -114,13 +112,25 @@ namespace SimplSoundSlider
         {
             double desired = HeaderHeight + (_sessions.Count * ItemHeight);
             double clamped = Math.Max(MinWindowHeight, Math.Min(MaxWindowHeight, desired));
-
-            // Verhindern, dass das Fenster beim Wachsen unten über den Bildschirm hinausragt
-            var workArea = SystemParameters.WorkArea;
-            if (Top + clamped > workArea.Bottom)
-                Top = workArea.Bottom - clamped;
-
+            
             Height = clamped;
+            ClampToScreen();
+        }
+        private void ClampToScreen()
+        {
+            var workArea = SystemParameters.WorkArea;
+
+            if (Top < workArea.Top)
+                Top = workArea.Top;
+
+            if (Top + Height > workArea.Bottom)
+                Top = workArea.Bottom - Height;
+
+            if (Left < workArea.Left)
+                Left = workArea.Left;
+
+            if (Left + Width > workArea.Right)
+                Left = workArea.Right - Width;
         }
     }
 }
