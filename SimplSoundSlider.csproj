@@ -9,6 +9,10 @@
     <AssemblyName>SimplSoundSlider</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>SimplSoundSlider.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
  <ItemGroup>
