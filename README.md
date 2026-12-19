@@ -1,6 +1,6 @@
 # SimplSoundSlider
 
-A lightweight, always-on-top desktop widget for Windows that gives you a modern, glass-styled per-application volume mixer — right on your desktop, without opening the native Windows volume mixer.
+A lightweight, always-on-top desktop widget for Windows that gives you a modern, glass-styled per-application volume mixer — right on your desktop, without opening the native Windows volume mixer. (WORKS ONLY FOR WINDOWS!)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
