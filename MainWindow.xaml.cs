@@ -46,20 +46,21 @@ namespace SimplSoundSlider
 
         private void RefreshSessions()
         {
-            var freshSessions = _audioService.GetActiveSessions();
+            if (Mouse.LeftButton == MouseButtonState.Pressed)
+                return;
 
-            foreach (var fresh in freshSessions)
-            {
-                bool alreadyThere = _sessions.Any(s => s.GroupKey == fresh.GroupKey);
-                if (!alreadyThere)
-                    _sessions.Add(fresh);
-            }
+            var fresh = _audioService.GetActiveSessions();
+            var freshKeys = fresh.Select(f => f.GroupKey).ToHashSet();
 
             for (int i = _sessions.Count - 1; i >= 0; i--)
-            {
-                bool stillActive = freshSessions.Any(f => f.GroupKey == _sessions[i].GroupKey);
-                if (!stillActive)
+                if (!freshKeys.Contains(_sessions[i].GroupKey))
                     _sessions.RemoveAt(i);
+
+            foreach (var f in fresh)
+            {
+                var existing = _sessions.FirstOrDefault(s => s.GroupKey == f.GroupKey);
+                if (existing == null) _sessions.Add(f);
+                else existing.UpdateSessions(f.Sessions);
             }
 
             UpdateWindowHeight();

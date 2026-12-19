@@ -53,5 +53,15 @@ namespace SimplSoundSlider.ViewModels
 
         private void OnPropertyChanged(string name) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        
+        public IReadOnlyList<AudioSessionControl> Sessions => _sessions;
+
+        public void UpdateSessions(IEnumerable<AudioSessionControl> sessions)
+        {
+            _sessions.Clear();
+            _sessions.AddRange(sessions);
+            OnPropertyChanged(nameof(Volume));
+            OnPropertyChanged(nameof(IsMuted));
+        }
     }
 }
