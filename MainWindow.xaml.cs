@@ -21,6 +21,7 @@ namespace SimplSoundSlider
         private const double ItemHeight = 92;
         private const double MinWindowHeight = 120;
         private const double MaxWindowHeight = 600;
+        private bool _isDragging;
         public MainWindow()
         {
             InitializeComponent();
@@ -69,8 +70,18 @@ namespace SimplSoundSlider
         // Erlaubt Verschieben des rahmenlosen Fensters per Drag
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ButtonState == MouseButtonState.Pressed)
-                DragMove();
+            if (e.ButtonState != MouseButtonState.Pressed)
+                return;
+
+            _isDragging = true;
+            try
+            {
+                DragMove(); // blockiert, bis die Maustaste losgelassen wird
+            }
+            finally
+            {
+                _isDragging = false;
+            }
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
@@ -96,6 +107,9 @@ namespace SimplSoundSlider
 
         private void FullscreenCheckTimer_Tick(object? sender, EventArgs e)
         {
+            if (_isDragging)
+                return;
+                
             bool fullscreenActive = FullscreenDetector.IsForegroundWindowFullscreen(this);
 
             if (fullscreenActive && IsVisible)
@@ -113,7 +127,10 @@ namespace SimplSoundSlider
         {
             double desired = HeaderHeight + (_sessions.Count * ItemHeight);
             double clamped = Math.Max(MinWindowHeight, Math.Min(MaxWindowHeight, desired));
-            
+
+            if (Math.Abs(Height - clamped) < 0.5)
+                return;
+
             Height = clamped;
             ClampToScreen();
         }
