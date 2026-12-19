@@ -2,23 +2,32 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Management;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using NAudio.CoreAudioApi;
-using NAudio.CoreAudioApi.Interfaces;
 using SimplSoundSlider.ViewModels;
+using NAudio.CoreAudioApi.Interfaces;
 
 namespace SimplSoundSlider.Services
 {
     public class AudioSessionService
     {
+        private const string SystemSoundsKey = "system-sounds";
+
+        private static readonly string WindowsDirectory =
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
         private readonly MMDeviceEnumerator _enumerator = new();
 
         public List<AudioSessionViewModel> GetActiveSessions()
         {
             var result = new List<AudioSessionViewModel>();
 
-            MMDevice? device;
+            MMDevice device;
             try
             {
                 device = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
@@ -29,8 +38,6 @@ namespace SimplSoundSlider.Services
             }
 
             var sessions = device.AudioSessionManager.Sessions;
-
-            // Sessions nach Gruppen-Schlüssel (z.B. gemeinsamer Installationsordner) sammeln
             var groups = new Dictionary<string, List<AudioSessionControl>>();
 
             for (int i = 0; i < sessions.Count; i++)
@@ -51,49 +58,61 @@ namespace SimplSoundSlider.Services
 
             foreach (var (groupKey, groupedSessions) in groups)
             {
-                var (displayName, icon) = ResolveGroupInfo(groupedSessions[0], groupKey);
+                var (displayName, icon) = ResolveGroupInfo(groupedSessions, groupKey);
                 result.Add(new AudioSessionViewModel(groupKey, groupedSessions, displayName, icon));
             }
 
             return result;
         }
 
+        /// <summary>
+        /// Gruppen-Schlüssel = Ordner der Wurzel-Anwendung. Läuft die Elternkette hoch,
+        /// solange der Ordner des Elternprozesses derselbe oder ein übergeordneter Ordner ist
+        /// (z.B. steam\bin\cef\...\steamwebhelper.exe -> steam\steam.exe).
+        /// </summary>
         private static string ResolveGroupKey(AudioSessionControl session)
         {
             try
             {
                 uint pid = session.GetProcessID;
                 if (pid == 0)
-                    return "system-sounds";
+                    return SystemSoundsKey;
 
                 using var process = Process.GetProcessById((int)pid);
-                string? exeDir = SafeGetDirectory(process);
-                if (exeDir == null)
+                string? rootDir = SafeGetDirectory(process);
+                if (rootDir == null)
                     return process.ProcessName;
 
-                // Elternkette hochlaufen, solange die Eltern aus demselben Ordner stammen
                 uint currentPid = pid;
-                string rootDir = exeDir;
                 var visited = new HashSet<uint> { pid };
 
                 while (true)
                 {
                     uint? parentPid = GetParentProcessId(currentPid);
-                    if (parentPid == null || parentPid == 0 || !visited.Add(parentPid.Value))
+                    if (parentPid is null or 0 || !visited.Add(parentPid.Value))
                         break;
 
-                    Process? parentProcess = null;
-                    try { parentProcess = Process.GetProcessById((int)parentPid.Value); }
-                    catch { break; }
+                    string? parentDir;
+                    try
+                    {
+                        using var parentProcess = Process.GetProcessById((int)parentPid.Value);
+                        parentDir = SafeGetDirectory(parentProcess);
+                    }
+                    catch
+                    {
+                        break; // Elternprozess existiert nicht mehr
+                    }
 
-                    string? parentDir = SafeGetDirectory(parentProcess);
-                    if (parentDir == null || !string.Equals(parentDir, rootDir, StringComparison.OrdinalIgnoreCase))
+                    if (parentDir == null
+                        || IsExcludedDirectory(parentDir)
+                        || !IsSameOrParentDirectory(parentDir, rootDir))
                         break;
 
+                    rootDir = parentDir;
                     currentPid = parentPid.Value;
                 }
 
-                return rootDir; // Ordnerpfad als Gruppen-Schlüssel
+                return rootDir;
             }
             catch
             {
@@ -101,29 +120,67 @@ namespace SimplSoundSlider.Services
             }
         }
 
-        private static (string displayName, System.Windows.Media.ImageSource? icon) ResolveGroupInfo(AudioSessionControl representativeSession, string groupKey)
+        private static (string displayName, ImageSource? icon) ResolveGroupInfo(
+            List<AudioSessionControl> sessions, string groupKey)
         {
+            if (groupKey == SystemSoundsKey)
+                return ("System-Sounds", null);
+
+            // Session mit dem kürzesten Prozessnamen als Repräsentant
+            // (meist die Haupt-.exe, z.B. "steam" statt "steamwebhelper")
+            AudioSessionControl? best = null;
+            string? bestName = null;
+
+            foreach (var session in sessions)
+            {
+                string? name = TryGetProcessName(session);
+                if (name != null && (bestName == null || name.Length < bestName.Length))
+                {
+                    best = session;
+                    bestName = name;
+                }
+            }
+
+            if (best == null || bestName == null)
+                return ("Unbekannt", null);
+
             try
             {
-                uint pid = representativeSession.GetProcessID;
-                if (pid == 0)
-                    return ("System-Sounds", null);
-
-                using var process = Process.GetProcessById((int)pid);
-
-                // Bevorzugt den kürzesten Prozessnamen in der Gruppe als "Haupt"-Namen anzeigen
-                // (meist ist das die Haupt-.exe, z.B. "steam" statt "steamwebhelper")
-                string name = string.IsNullOrWhiteSpace(representativeSession.DisplayName)
-                    ? process.ProcessName
-                    : representativeSession.DisplayName;
-
-                var icon = ExtractIcon(process);
-                return (name, icon);
+                using var process = Process.GetProcessById((int)best.GetProcessID);
+                string name = string.IsNullOrWhiteSpace(best.DisplayName) ? bestName : best.DisplayName;
+                return (name, ExtractIcon(process));
             }
             catch
             {
-                return ("Unbekannt", null);
+                return (bestName, null);
             }
+        }
+
+        private static string? TryGetProcessName(AudioSessionControl session)
+        {
+            try
+            {
+                using var process = Process.GetProcessById((int)session.GetProcessID);
+                return process.ProcessName;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static bool IsExcludedDirectory(string dir) =>
+            string.Equals(Path.GetPathRoot(dir), dir, StringComparison.OrdinalIgnoreCase)
+            || IsSameOrParentDirectory(WindowsDirectory, dir);
+
+        /// <summary>True, wenn <paramref name="parentDir"/> gleich oder Vorfahre von <paramref name="childDir"/> ist.</summary>
+        private static bool IsSameOrParentDirectory(string parentDir, string childDir)
+        {
+            string parent = Path.TrimEndingDirectorySeparator(parentDir);
+            string child = Path.TrimEndingDirectorySeparator(childDir);
+
+            return string.Equals(parent, child, StringComparison.OrdinalIgnoreCase)
+                || child.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string? SafeGetDirectory(Process? process)
@@ -147,7 +204,10 @@ namespace SimplSoundSlider.Services
                     $"SELECT ParentProcessId FROM Win32_Process WHERE ProcessId = {processId}");
 
                 foreach (ManagementObject obj in searcher.Get())
-                    return (uint)obj["ParentProcessId"];
+                {
+                    using (obj)
+                        return (uint)obj["ParentProcessId"];
+                }
             }
             catch
             {
@@ -156,10 +216,10 @@ namespace SimplSoundSlider.Services
             return null;
         }
 
-        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        [DllImport("gdi32.dll")]
         private static extern bool DeleteObject(IntPtr hObject);
 
-        private static System.Windows.Media.ImageSource? ExtractIcon(Process process)
+        private static ImageSource? ExtractIcon(Process process)
         {
             try
             {
@@ -176,9 +236,10 @@ namespace SimplSoundSlider.Services
 
                 try
                 {
-                    return System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(
-                        hBitmap, IntPtr.Zero, System.Windows.Int32Rect.Empty,
-                        System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                    BitmapSource source = Imaging.CreateBitmapSourceFromHBitmap(
+                        hBitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                    source.Freeze(); // threadübergreifend nutzbar
+                    return source;
                 }
                 finally
                 {
